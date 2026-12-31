@@ -54,11 +54,12 @@ sequenceDiagram
   provider then looks up the longest matching prefix in an anchor registry (pi transcript hash →
   Claude Code session and message), using the transcript-entry uuid streamed with that assistant
   message, and calls the Agent SDK's `forkSession` to copy the transcript up to that entry before
-  resuming the fork. Claude Code replays its own bytes, so the prompt cache still hits. The old
+  resuming the fork at it. Claude Code replays its own bytes, so the prompt cache still hits. The old
   process exits before the fork reads its transcript. Anchors persisted by older versions have no
   streamed uuid; their entry uuid is resolved from Claude Code's transcript file as a fallback.
-- **Foreign history is synthesized.** Turns from other providers, a compacted session, or a session
-  from before the extension was installed are written as a Claude Code transcript (tool ids
+- **Foreign history is synthesized.** Turns from other providers, a compacted session, a session
+  from before the extension was installed, or history that changed before the last assistant message
+  are written as a Claude Code transcript (tool ids
   sanitized, cross-model thinking dropped) and resumed.
 - **One-shot requests**, such as compaction summaries and branch summaries, run tool-less and
   unpersisted.

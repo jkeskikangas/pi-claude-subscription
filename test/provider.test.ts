@@ -125,6 +125,9 @@ function harness(script: object[][], registry = new AnchorRegistry(join(mkdtempS
 		cwd: () => cwd,
 		forkSession: async (sessionId: string, forkCwd: string, at: string) => {
 			forkCalls.push({ sessionId, cwd: forkCwd, at });
+			// Like the SDK, the fork keeps the API message id and gives its entry a new uuid.
+			mkdirSync(projectDir(forkCwd), { recursive: true });
+			writeFileSync(join(projectDir(forkCwd), `fork-${sessionId}.jsonl`), `${JSON.stringify({ type: "assistant", uuid: `fork-${at}`, isSidechain: false, message: { id: "msg_A" } })}\n`);
 			return { sessionId: `fork-${sessionId}` };
 		},
 		...opts,
@@ -259,7 +262,7 @@ describe("routing", () => {
 		const a2 = await h2.call(hist);
 		assert.equal(a2.route, "resume");
 		assert.deepEqual(h2.forkCalls, [{ sessionId: sid, cwd: h.cwd, at: "uuid-A" }]);
-		assert.deepEqual(h2.created[0].spec.resume, { sessionId: `fork-${sid}` });
+		assert.deepEqual(h2.created[0].spec.resume, { sessionId: `fork-${sid}`, at: "fork-uuid-A" });
 		assert.equal(text(a2.msg), "second");
 	});
 
@@ -276,7 +279,7 @@ describe("routing", () => {
 		const a2 = await h2.call(hist);
 		assert.equal(a2.route, "resume");
 		assert.deepEqual(h2.forkCalls, [{ sessionId: sid, cwd: h.cwd, at: "uuid-streamed" }]);
-		assert.deepEqual(h2.created[0].spec.resume, { sessionId: `fork-${sid}` });
+		assert.deepEqual(h2.created[0].spec.resume, { sessionId: `fork-${sid}`, at: "fork-uuid-streamed" });
 		assert.equal(text(a2.msg), "second");
 	});
 
@@ -295,6 +298,32 @@ describe("routing", () => {
 		assert.equal(a2.route, "resume");
 		assert.deepEqual(h2.created[0].spec.resume, { sessionId: sid, at: "uuid-A" });
 		assert.equal(text(a2.msg), "second");
+	});
+
+	it("resumes the source session at the anchor when the fork does not contain it", async () => {
+		const h = harness([[...apiMessage("msg_A", [{ text: "first" }], "end_turn"), { type: "assistant", uuid: "uuid-A", parent_tool_use_id: null, message: { id: "msg_A" } }, result]]);
+		const hist: Message[] = [user("one")];
+		hist.push((await h.call(hist)).msg, user("two"));
+		h.provider.shutdown();
+		const h2 = harness([[...apiMessage("msg_B", [{ text: "second" }], "end_turn"), result]], h.registry, { cwd: () => h.cwd, forkSession: async () => ({ sessionId: "fork-without-file" }) });
+		const a2 = await h2.call(hist);
+		assert.equal(a2.route, "resume");
+		assert.deepEqual(h2.created[0].spec.resume, { sessionId: h.created[0].sessionId, at: "uuid-A" });
+	});
+
+	it("does not resume at an anchor that assistant messages follow", async () => {
+		const h = harness([
+			[...apiMessage("msg_A", [{ tool: "read", id: "toolu_1", args: { path: "a" } }], "tool_use"), { type: "assistant", uuid: "uuid-A", parent_tool_use_id: null, message: { id: "msg_A" } }],
+			apiMessage("msg_B", [{ tool: "read", id: "toolu_2", args: { path: "b" } }], "tool_use"),
+			[...apiMessage("msg_C", [{ text: "done" }], "end_turn"), result],
+		]);
+		const hist: Message[] = [user("go")];
+		hist.push((await h.call(hist)).msg, toolResult("toolu_1", "A"));
+		hist.push((await h.call(hist)).msg, toolResult("toolu_2", "B"));
+		hist[2] = toolResult("toolu_1", "shortened"); // what a context hook does: only the first anchor still matches
+		const a3 = await h.call(hist);
+		assert.equal(a3.route, "synth");
+		assert.deepEqual(h.created[1].sent[0].map((b: any) => b.tool_use_id), ["toolu_2"], "the assistant message before it is in the transcript");
 	});
 
 	it("synthesizes a session for history from another provider", async () => {
