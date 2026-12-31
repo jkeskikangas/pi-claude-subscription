@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Fix:** tool results are no longer lost when a request cannot use the live process while calls are open (a pi restart, a tool-set change such as `tool_search`, or a provider registered again by a nested runtime). Since 0.2.4 the fork was resumed without naming the entry to resume at. Claude Code then repaired the open calls with "[Tool call interrupted …]" results and dropped pi's real ones, so the model saw failed calls and an empty message. The fork is now resumed at its anchored entry, which Claude Code continues without repair.
+- **Fix:** a session no longer repeats the same step when an extension keeps changing older messages in the request (for example, replacing large tool results after a few sends). No new anchor matched, so every step resumed at the same old one, and the assistant messages after it were dropped: the model was sent the same prompt each time. An anchor that assistant messages follow is no longer used; the conversation is synthesized instead.
+- **Tests:** `test/claude-code.test.ts` runs the bundled Claude Code against a local fake API and compares what the model is sent with pi's transcript.
+
 ## 0.2.5 — 2026-12-16
 
 - **Add:** `claude-fable-5-2` in the bundled model snapshot, regenerated from pi 1.10.0's Anthropic catalog, so listing it in `enabledModels` or `--model` no longer warns "No models match pattern". The snapshot also picks up pi's current prices and thinking levels, and drops `claude-sonnet-4-5`, which pi 1.10.0 no longer lists.

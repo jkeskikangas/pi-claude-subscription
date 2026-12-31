@@ -38,7 +38,7 @@
     ]
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test --test-timeout 20000 test/unit.test.ts test/provider.test.ts test/prompt.test.ts",
+    "test": "node --experimental-strip-types --test --test-timeout 20000 test/unit.test.ts test/provider.test.ts test/prompt.test.ts test/claude-code.test.ts",
     "test:live": "PI_CLAUDE_SDK_LIVE=1 node --experimental-strip-types --test --test-force-exit test/live.test.ts",
     "test:e2e": "for s in steer compact switch image; do node test/pi-e2e.mjs $s || exit 1; done",
     "typecheck": "tsc --noEmit -p .",

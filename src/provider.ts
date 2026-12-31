@@ -215,6 +215,9 @@ export class ClaudeSdkProvider {
 		let route: Route = "fresh";
 		for (let k = n - 1; k >= 1 && spec.tools.length > 0; k--) {
 			if (t.messages[k - 1].role !== "assistant") continue;
+			// The tail is sent as one user turn, which cannot carry assistant messages. Resuming at an
+			// older anchor would drop them, and orphan the results of their calls: synthesize instead.
+			if (t.messages.slice(k).some((m) => m.role === "assistant")) break;
 			const a = this.registry.get(t.chain[k]);
 			if (!a || a.cwd !== spec.cwd) continue;
 			// Another call is mid-response on that session; resuming would end it.
@@ -231,7 +234,13 @@ export class ClaudeSdkProvider {
 			resume = { sessionId: a.sessionId, at };
 			try {
 				const forked = await (this.opts.forkSession ?? forkPersistedSession)(a.sessionId, spec.cwd, at);
-				if (forked.sessionId && forked.sessionId !== a.sessionId) resume = { sessionId: forked.sessionId };
+				if (forked.sessionId && forked.sessionId !== a.sessionId) {
+					// Name the entry to resume at, although the fork ends there: without it, Claude Code first
+					// answers the fork's open tool calls with "interrupted" results and drops pi's real ones.
+					const forkedAt = findMessageUuid(spec.cwd, forked.sessionId, a.messageId);
+					if (forkedAt) resume = { sessionId: forked.sessionId, at: forkedAt };
+					else this.log(`anchor ${a.messageId} not found in fork ${forked.sessionId}; resuming source session`);
+				}
 			} catch (e) {
 				this.log(`fork anchor ${a.sessionId}/${a.messageId} failed (${errorText(e)}); resuming source session`);
 			}
