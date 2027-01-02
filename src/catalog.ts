@@ -244,6 +244,32 @@ export const CATALOG = [
 		}
 	},
 	{
+		"id": "claude-opus-5-6",
+		"name": "Claude Opus 5.6",
+		"reasoning": true,
+		"input": [
+			"text",
+			"image"
+		],
+		"cost": {
+			"input": 4,
+			"output": 20,
+			"cacheRead": 0.2,
+			"cacheWrite": 5
+		},
+		"contextWindow": 1000000,
+		"maxTokens": 128000,
+		"thinkingLevelMap": {
+			"minimal": null,
+			"low": "low",
+			"medium": "medium",
+			"high": "high",
+			"xhigh": "xhigh",
+			"max": "max",
+			"off": null
+		}
+	},
+	{
 		"id": "claude-sonnet-4-6",
 		"name": "Claude Sonnet 4.6",
 		"reasoning": true,
@@ -287,6 +313,32 @@ export const CATALOG = [
 	{
 		"id": "claude-sonnet-5-5",
 		"name": "Claude Sonnet 5.5",
+		"reasoning": true,
+		"input": [
+			"text",
+			"image"
+		],
+		"cost": {
+			"input": 2,
+			"output": 10,
+			"cacheRead": 0.1,
+			"cacheWrite": 2.5
+		},
+		"contextWindow": 1000000,
+		"maxTokens": 128000,
+		"thinkingLevelMap": {
+			"minimal": null,
+			"low": "low",
+			"medium": "medium",
+			"high": "high",
+			"xhigh": "xhigh",
+			"max": "max",
+			"off": null
+		}
+	},
+	{
+		"id": "claude-sonnet-5-6",
+		"name": "Claude Sonnet 5.6",
 		"reasoning": true,
 		"input": [
 			"text",
