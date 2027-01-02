@@ -126,6 +126,8 @@ describe("models", () => {
 	it("derives the catalog from pi's Anthropic models", () => {
 		const ids = claudeModels().map((m) => m.id);
 		assert.ok(ids.includes("claude-sonnet-5-5"));
+		assert.ok(ids.includes("claude-sonnet-5-6"));
+		assert.ok(ids.includes("claude-opus-5-6"));
 		assert.ok(!ids.some((id) => /-\d{8}$/.test(id)));
 	});
 	it("maps thinking levels", () => {
